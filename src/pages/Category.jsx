@@ -55,9 +55,10 @@ const CategoryWomen = ({ onNavigate, onSelectProduct }) => {
       try {
         setLoading(true);
         const data = await getWomenProducts();
-        setProducts(data);
+        setProducts(Array.isArray(data) ? data : []);
       } catch (error) {
         console.log("Error fetching products:", error);
+        setProducts([]);
       } finally {
         setLoading(false);
       }
@@ -80,7 +81,7 @@ const CategoryWomen = ({ onNavigate, onSelectProduct }) => {
   };
 
   //filter product
-  const filteredProducts = products
+  const filteredProducts = (Array.isArray(products) ? products : [])
     .filter((product) => {
       const effectivePrice = product.sale_price || Number(product.price);
       const matchesPrice =
