@@ -7,29 +7,13 @@ const path = require("path");
 async function run() {
   let connection;
 
-  const host = process.env.MYSQLHOST || process.env.DB_HOST || "localhost";
-  const port = process.env.MYSQLPORT || process.env.DB_PORT || 3306;
+  const host = process.env.MYSQLPUBLICHOST || process.env.MYSQLHOST || process.env.DB_HOST || "localhost";
+  const port = process.env.MYSQLPUBLICPORT || process.env.MYSQLPORT || process.env.DB_PORT || 3306;
   const user = process.env.MYSQLUSER || process.env.DB_USER || "root";
   const password = process.env.MYSQLPASSWORD || process.env.DB_PASSWORD;
   const database = process.env.MYSQLDATABASE || process.env.DB_NAME || "styla";
 
   try {
-    // Connect without specifying database first (schema.sql will CREATE DATABASE and USE styla)
-    connection = await mysql.createConnection({
-      host,
-      port,
-      user,
-      password,
-      multipleStatements: true,
-    });
-    console.log("Connected to MySQL successfully!");
-    console.log("\n--- Applying schema.sql ---");
-    const schema = fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8");
-    await connection.query(schema);
-    console.log("Schema applied successfully!");
-
-    // Close and reconnect with database specified for seed data
-    await connection.end();
     connection = await mysql.createConnection({
       host,
       port,
@@ -38,6 +22,11 @@ async function run() {
       database,
       multipleStatements: true,
     });
+    console.log(`Connected to MySQL database "${database}" successfully!`);
+    console.log("\n--- Applying schema.sql ---");
+    const schema = fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8");
+    await connection.query(schema);
+    console.log("Schema applied successfully!");
 
     console.log("\n--- Applying seed.sql ---");
     const seed = fs.readFileSync(path.join(__dirname, "seed.sql"), "utf8");
