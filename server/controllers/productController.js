@@ -13,12 +13,10 @@ const getWomenProducts = async (req, res) => {
                 (SELECT pi.image_url FROM PRODUCTS_IMAGES pi WHERE pi.product_id = p.product_id AND pi.is_display = 1 LIMIT 1) as image,
                 (SELECT GROUP_CONCAT(DISTINCT v.color_code) FROM VARIANT v WHERE v.product_id = p.product_id) as colors,
                 (SELECT GROUP_CONCAT(DISTINCT v.size) FROM VARIANT v WHERE v.product_id = p.product_id) as sizes,
-                ps.sale_price,
-                s.discount
+                (SELECT ps.sale_price FROM PRODUCT_SALE ps JOIN SALE s ON ps.sale_id = s.sale_id WHERE ps.product_id = p.product_id AND s.start_date <= NOW() AND s.end_date >= NOW() LIMIT 1) as sale_price,
+                (SELECT s.discount FROM PRODUCT_SALE ps JOIN SALE s ON ps.sale_id = s.sale_id WHERE ps.product_id = p.product_id AND s.start_date <= NOW() AND s.end_date >= NOW() LIMIT 1) as discount
             FROM PRODUCTS p
             LEFT JOIN CATEGORIES c ON p.category_id = c.category_id
-            LEFT JOIN PRODUCT_SALE ps ON p.product_id = ps.product_id
-            LEFT JOIN SALE s ON ps.sale_id = s.sale_id AND s.start_date <= NOW() AND s.end_date >= NOW()
             WHERE p.gender = 'women' AND p.status = 'active'
             ORDER BY p.created_at DESC
         `);
@@ -52,12 +50,10 @@ const getMenProducts = async (req, res) => {
                 (SELECT pi.image_url FROM PRODUCTS_IMAGES pi WHERE pi.product_id = p.product_id AND pi.is_display = 1 LIMIT 1) as image,
                 (SELECT GROUP_CONCAT(DISTINCT v.color_code) FROM VARIANT v WHERE v.product_id = p.product_id) as colors,
                 (SELECT GROUP_CONCAT(DISTINCT v.size) FROM VARIANT v WHERE v.product_id = p.product_id) as sizes,
-                ps.sale_price,
-                s.discount
+                (SELECT ps.sale_price FROM PRODUCT_SALE ps JOIN SALE s ON ps.sale_id = s.sale_id WHERE ps.product_id = p.product_id AND s.start_date <= NOW() AND s.end_date >= NOW() LIMIT 1) as sale_price,
+                (SELECT s.discount FROM PRODUCT_SALE ps JOIN SALE s ON ps.sale_id = s.sale_id WHERE ps.product_id = p.product_id AND s.start_date <= NOW() AND s.end_date >= NOW() LIMIT 1) as discount
             FROM PRODUCTS p
             LEFT JOIN CATEGORIES c ON p.category_id = c.category_id
-            LEFT JOIN PRODUCT_SALE ps ON p.product_id = ps.product_id
-            LEFT JOIN SALE s ON ps.sale_id = s.sale_id AND s.start_date <= NOW() AND s.end_date >= NOW()
             WHERE p.gender = 'men' AND p.status = 'active'
             ORDER BY p.created_at DESC
         `);
@@ -91,12 +87,10 @@ const getRecommendationProducts = async (req, res) => {
                 c.name as category,
                 (SELECT pi.image_url FROM PRODUCTS_IMAGES pi WHERE pi.product_id = p.product_id AND pi.is_display = 1 LIMIT 1) as image,
                 (SELECT GROUP_CONCAT(DISTINCT v.color_code) FROM VARIANT v WHERE v.product_id = p.product_id) as colors,
-                ps.sale_price,
-                s.discount
+                (SELECT ps.sale_price FROM PRODUCT_SALE ps JOIN SALE s ON ps.sale_id = s.sale_id WHERE ps.product_id = p.product_id AND s.start_date <= NOW() AND s.end_date >= NOW() LIMIT 1) as sale_price,
+                (SELECT s.discount FROM PRODUCT_SALE ps JOIN SALE s ON ps.sale_id = s.sale_id WHERE ps.product_id = p.product_id AND s.start_date <= NOW() AND s.end_date >= NOW() LIMIT 1) as discount
             FROM PRODUCTS p
             LEFT JOIN CATEGORIES c ON p.category_id = c.category_id
-            LEFT JOIN PRODUCT_SALE ps ON p.product_id = ps.product_id
-            LEFT JOIN SALE s ON ps.sale_id = s.sale_id AND s.start_date <= NOW() AND s.end_date >= NOW()
             WHERE p.status = 'active'
             ORDER BY RAND()
             LIMIT 10
@@ -127,15 +121,12 @@ const getProducts = async (req, res) => {
             SELECT p.*, c.name as category,
             (SELECT image_url FROM PRODUCTS_IMAGES pi WHERE pi.product_id = p.product_id AND pi.is_display = 1 LIMIT 1) as image,
             (SELECT GROUP_CONCAT(DISTINCT v2.size) FROM VARIANT v2 WHERE v2.product_id = p.product_id) as sizes,
-            ps.sale_price,
-            s.discount,
+            (SELECT ps.sale_price FROM PRODUCT_SALE ps JOIN SALE s ON ps.sale_id = s.sale_id WHERE ps.product_id = p.product_id AND s.start_date <= NOW() AND s.end_date >= NOW() LIMIT 1) as sale_price,
+            (SELECT s.discount FROM PRODUCT_SALE ps JOIN SALE s ON ps.sale_id = s.sale_id WHERE ps.product_id = p.product_id AND s.start_date <= NOW() AND s.end_date >= NOW() LIMIT 1) as discount,
             (SELECT AVG(r.rating) FROM REVIEWS r WHERE r.product_id = p.product_id) as avg_rating,
             (SELECT COUNT(r.review_id) FROM REVIEWS r WHERE r.product_id = p.product_id) as review_count
             FROM PRODUCTS p
             LEFT JOIN CATEGORIES c ON p.category_id = c.category_id
-            LEFT JOIN VARIANT v ON p.product_id = v.product_id
-            LEFT JOIN PRODUCT_SALE ps ON p.product_id = ps.product_id
-            LEFT JOIN SALE s ON ps.sale_id = s.sale_id AND s.start_date <= NOW() AND s.end_date >= NOW()
             WHERE p.status = 'active'
         `;
     const queryParams = [];
@@ -167,16 +158,14 @@ const getProducts = async (req, res) => {
     }
 
     if (color) {
-      query += ` AND v.color_code = ?`;
+      query += ` AND EXISTS (SELECT 1 FROM VARIANT v WHERE v.product_id = p.product_id AND v.color_code = ?)`;
       queryParams.push(color);
     }
 
     if (size) {
-      query += ` AND v.size = ?`;
+      query += ` AND EXISTS (SELECT 1 FROM VARIANT v WHERE v.product_id = p.product_id AND v.size = ?)`;
       queryParams.push(size);
     }
-
-    query += ` GROUP BY p.product_id`;
 
     if (sort === "newest") {
       query += ` ORDER BY p.created_at DESC`;
